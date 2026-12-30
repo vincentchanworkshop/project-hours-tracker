@@ -947,19 +947,29 @@ def copy_time_entries_range(
 # Dashboard Analytics & Safe CSV Export
 # ---------------------------------------------------------------------------
 @app.get("/api/v1/analytics/dashboard")
-def get_dashboard(month: str | None = Query(default="2026-10"), _u: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    cache_key = f"pb:dash:{month or 'all'}"
+def get_dashboard(
+    month: str | None = Query(default="2026-10"),
+    project_id: str | None = Query(default=None),
+    _u: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    cache_key = f"pb:dash:{month or 'all'}:{project_id or 'all'}"
     cached = cache_service.get_json(cache_key)
     if cached is not None:
         return cached
-    data = build_dashboard_summary(db, month=month)
+    data = build_dashboard_summary(db, month=month, project_id=project_id)
     cache_service.set_json(cache_key, data, ttl_seconds=60)
     return data
 
 
 @app.get("/api/v1/exports/projects.csv")
-def export_projects_csv(month: str | None = Query(default="2026-10"), _u: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    summary = build_dashboard_summary(db, month=month)
+def export_projects_csv(
+    month: str | None = Query(default="2026-10"),
+    project_id: str | None = Query(default=None),
+    _u: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    summary = build_dashboard_summary(db, month=month, project_id=project_id)
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["Code", "Project Name", "Brand", "Region", "Billing Model", "Target Hrs", "Actual Hrs", "Billable Hrs", "Non-Billable Hrs", "Burn %", "Status"])

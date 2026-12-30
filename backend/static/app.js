@@ -718,11 +718,36 @@ window.addEventListener('resize', () => {
   Object.values(state.charts).forEach(c => c && c.resize());
 });
 
-// 1. DASHBOARD
+// 1. DASHBOARD (Per-Project Overview)
 async function loadDashboard() {
+  const activeProjects = await api('/api/v1/projects');
+  state.dashProjects = activeProjects;
+  const sel = document.getElementById('dashProjectSelect');
+  const prevId = sel.value;
+  if (activeProjects.length) {
+    sel.innerHTML = activeProjects.map(p => `<option value="${p.id}">${p.code} — ${p.name}</option>`).join('');
+    if (prevId && activeProjects.some(p => p.id === prevId)) sel.value = prevId;
+    else sel.value = activeProjects[0].id;
+  } else {
+    sel.innerHTML = `<option value="">—</option>`;
+  }
+
+  const projectId = sel.value || '';
+  const selectedProj = activeProjects.find(p => p.id === projectId);
   const month = document.getElementById('dashMonth').value || '2026-10';
-  document.getElementById('csvExportLink').href = `/api/v1/exports/projects.csv?month=${month}&token=${encodeURIComponent(state.token)}`;
-  const data = await api(`/api/v1/analytics/dashboard?month=${month}`);
+  document.getElementById('csvExportLink').href = `/api/v1/exports/projects.csv?month=${month}&project_id=${encodeURIComponent(projectId)}&token=${encodeURIComponent(state.token)}`;
+
+  // Sync Sprint Start / End dates from the selected project automatically
+  const startEl = document.getElementById('sprintStartDate');
+  const endEl = document.getElementById('sprintEndDate');
+  if (selectedProj && startEl && endEl) {
+    startEl.value = selectedProj.start_date || `${month}-01`;
+    const [my, mm] = month.split('-').map(Number);
+    endEl.value = selectedProj.end_date || `${month}-${pad2(new Date(my, mm, 0).getDate())}`;
+  }
+
+  const query = projectId ? `?month=${month}&project_id=${encodeURIComponent(projectId)}` : `?month=${month}`;
+  const data = await api(`/api/v1/analytics/dashboard${query}`);
   state.dashData = data;
   const k = data.kpis;
   const dark = document.documentElement.classList.contains('dark');
@@ -933,6 +958,7 @@ document.getElementById('modeBurndownBtn').addEventListener('click', () => {
 document.getElementById('sprintStartDate').addEventListener('change', renderScurveChart);
 document.getElementById('sprintEndDate').addEventListener('change', renderScurveChart);
 document.getElementById('dashMonth').addEventListener('change', loadDashboard);
+document.getElementById('dashProjectSelect').addEventListener('change', loadDashboard);
 
 // 2. CALENDAR (with direct click-on-cell logging!)
 function isAdmin() {

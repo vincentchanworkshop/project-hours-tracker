@@ -23,12 +23,15 @@ def burn_status(burn_pct: Decimal) -> str:
     return "HEALTHY"
 
 
-def build_dashboard_summary(db: Session, month: str | None = None) -> dict:
-    projects = db.execute(
-        select(Project).options(joinedload(Project.client)).where(Project.is_active.is_(True)).order_by(Project.code)
-    ).scalars().unique().all()
+def build_dashboard_summary(db: Session, month: str | None = None, project_id: str | None = None) -> dict:
+    stmt = select(Project).options(joinedload(Project.client)).where(Project.is_active.is_(True))
+    if project_id:
+        stmt = stmt.where(Project.id == project_id)
+    projects = db.execute(stmt.order_by(Project.code)).scalars().unique().all()
 
     entry_stmt = select(TimeEntry).options(joinedload(TimeEntry.user_group))
+    if project_id:
+        entry_stmt = entry_stmt.where(TimeEntry.project_id == project_id)
     entries = db.execute(entry_stmt).scalars().all()
     if month:
         entries = [e for e in entries if e.work_date.strftime("%Y-%m") == month]
@@ -127,6 +130,7 @@ def build_dashboard_summary(db: Session, month: str | None = None) -> dict:
 
     return {
         "month": month or "all",
+        "project_id": project_id,
         "kpis": {
             "portfolio_effective_target_hours": f"{_q2(portfolio_target):.2f}",
             "portfolio_actual_hours": f"{_q2(portfolio_actual):.2f}",
