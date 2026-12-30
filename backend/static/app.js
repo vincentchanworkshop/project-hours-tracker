@@ -93,6 +93,13 @@ const I18N = {
     'proj.new': 'New Project',
     'proj.editTitle': 'Edit Project',
     'proj.brand': 'Brand / Product',
+    'proj.brandKind': 'Brand / Product',
+    'proj.kindBrand': 'Brand',
+    'proj.kindProduct': 'Product',
+    'proj.brandName': 'Brand Name',
+    'proj.productName': 'Product Name',
+    'proj.brandPlaceholder': 'Enter brand name',
+    'proj.productPlaceholder': 'Enter product name',
     'proj.region': 'Region',
     'proj.created': 'Project created.',
     'proj.updated': 'Project updated.',
@@ -330,6 +337,13 @@ const I18N = {
     'proj.new': '新增專案',
     'proj.editTitle': '編輯專案',
     'proj.brand': '品牌 / 產品',
+    'proj.brandKind': '品牌 / 產品',
+    'proj.kindBrand': '品牌 (Brand)',
+    'proj.kindProduct': '產品 (Product)',
+    'proj.brandName': '品牌名稱',
+    'proj.productName': '產品名稱',
+    'proj.brandPlaceholder': '輸入品牌名稱',
+    'proj.productPlaceholder': '輸入產品名稱',
     'proj.region': '地區',
     'proj.created': '已建立專案。',
     'proj.updated': '已更新專案。',
@@ -1417,6 +1431,26 @@ async function loadProjects() {
 
 document.getElementById('projTypeFilter').addEventListener('change', loadProjects);
 
+function syncBrandKindUi() {
+  const isProd = document.getElementById('prjBrandKind').value === 'Product';
+  document.getElementById('prjBrandNameLabel').textContent = isProd ? t('proj.productName') : t('proj.brandName');
+  document.getElementById('prjBrandName').placeholder = isProd ? t('proj.productPlaceholder') : t('proj.brandPlaceholder');
+}
+document.getElementById('prjBrandKind').addEventListener('change', syncBrandKindUi);
+
+function parseBrandTag(raw) {
+  const s = (raw || '').trim();
+  if (s.toLowerCase().startsWith('product:')) return { kind: 'Product', name: s.slice(8).trim() };
+  if (s.toLowerCase().startsWith('brand:')) return { kind: 'Brand', name: s.slice(6).trim() };
+  return { kind: 'Brand', name: s };
+}
+
+function formatBrandTag() {
+  const kind = document.getElementById('prjBrandKind').value;
+  const name = document.getElementById('prjBrandName').value.trim();
+  return name ? `${kind}: ${name}` : '';
+}
+
 document.getElementById('openProjectModalBtn').addEventListener('click', () => {
   const month = document.getElementById('dashMonth').value || '2026-10';
   const [y, m] = month.split('-').map(Number);
@@ -1428,7 +1462,9 @@ document.getElementById('openProjectModalBtn').addEventListener('click', () => {
   document.getElementById('prjClient').disabled = false;
   document.getElementById('prjName').value = '';
   document.getElementById('prjItemType').value = 'project';
-  document.getElementById('prjBrand').value = 'Anaplan';
+  document.getElementById('prjBrandKind').value = 'Brand';
+  document.getElementById('prjBrandName').value = '';
+  syncBrandKindUi();
   document.getElementById('prjRegion').value = 'HK';
   document.getElementById('prjModel').value = 'tm_capped';
   document.getElementById('prjStartDate').value = `${month}-01`;
@@ -1452,15 +1488,10 @@ window.openEditProjectModal = (id) => {
   document.getElementById('prjClient').disabled = true;
   document.getElementById('prjName').value = p.name;
   document.getElementById('prjItemType').value = 'project';
-  const brandSel = document.getElementById('prjBrand');
-  const bVal = p.brand_tag || 'Other';
-  if (!Array.from(brandSel.options).some(o => o.value === bVal)) {
-    const opt = document.createElement('option');
-    opt.value = bVal;
-    opt.textContent = bVal;
-    brandSel.appendChild(opt);
-  }
-  brandSel.value = bVal;
+  const parsed = parseBrandTag(p.brand_tag);
+  document.getElementById('prjBrandKind').value = parsed.kind;
+  document.getElementById('prjBrandName').value = parsed.name;
+  syncBrandKindUi();
   document.getElementById('prjRegion').value = p.region_tag;
   document.getElementById('prjModel').value = p.billing_model;
   document.getElementById('prjStartDate').value = p.start_date || '';
@@ -1487,7 +1518,7 @@ document.getElementById('projectForm').addEventListener('submit', async (e) => {
         body: JSON.stringify({
           name: document.getElementById('prjName').value,
           item_type: document.getElementById('prjItemType').value,
-          brand_tag: document.getElementById('prjBrand').value,
+          brand_tag: formatBrandTag(),
           region_tag: document.getElementById('prjRegion').value,
           billing_model: document.getElementById('prjModel').value,
           start_date: document.getElementById('prjStartDate').value || null,
@@ -1515,7 +1546,7 @@ document.getElementById('projectForm').addEventListener('submit', async (e) => {
           client_code: document.getElementById('prjClient').value,
           name: document.getElementById('prjName').value,
           item_type: document.getElementById('prjItemType').value,
-          brand_tag: document.getElementById('prjBrand').value,
+          brand_tag: formatBrandTag(),
           region_tag: document.getElementById('prjRegion').value,
           billing_model: document.getElementById('prjModel').value,
           contracted_cap_hours: tgt,
