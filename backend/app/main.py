@@ -492,6 +492,7 @@ def create_project(payload: ProjectCreate, admin: User = Depends(require_admin),
         contracted_cap_hours=_q2(payload.contracted_cap_hours),
         operational_target_hours=_q2(payload.operational_target_hours),
         contingency_buffer_hours=_q2(payload.contingency_buffer_hours),
+        rollover_in_hours=_q2(payload.rollover_in_hours),
         start_date=payload.start_date,
         end_date=payload.end_date,
     )
@@ -595,6 +596,8 @@ def update_project_target(project_id: str, payload: ProjectTargetUpdate, admin: 
         p.contracted_cap_hours = _q2(payload.contracted_cap_hours)
     if payload.contingency_buffer_hours is not None:
         p.contingency_buffer_hours = _q2(payload.contingency_buffer_hours)
+    if payload.rollover_in_hours is not None:
+        p.rollover_in_hours = _q2(payload.rollover_in_hours)
     p.baseline_version += 1
 
     hist = ProjectTargetHistory(
@@ -613,12 +616,19 @@ def update_project_target(project_id: str, payload: ProjectTargetUpdate, admin: 
         "target_rebaseline",
         "project",
         p.id,
-        f"{p.code} v{p.baseline_version}: {old_target}h -> {new_target}h ({payload.change_reason})",
-        payload.actor_name,
+        f"{p.code} v{p.baseline_version}: target {old_target}h->{new_target}h reserve={p.contingency_buffer_hours}h rollover={p.rollover_in_hours}h ({payload.change_reason})",
+        admin.full_name,
     )
     db.commit()
     cache_service.invalidate_prefix("pb:dash:")
-    return {"id": p.id, "code": p.code, "baseline_version": p.baseline_version, "operational_target_hours": f"{new_target:.2f}"}
+    return {
+        "id": p.id,
+        "code": p.code,
+        "baseline_version": p.baseline_version,
+        "operational_target_hours": f"{new_target:.2f}",
+        "contingency_buffer_hours": f"{p.contingency_buffer_hours:.2f}",
+        "rollover_in_hours": f"{p.rollover_in_hours:.2f}",
+    }
 
 
 # ---------------------------------------------------------------------------

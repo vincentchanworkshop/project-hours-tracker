@@ -50,6 +50,7 @@ class ProjectTargetUpdate(BaseModel):
     operational_target_hours: Decimal = Field(..., ge=0)
     contracted_cap_hours: Decimal | None = Field(default=None, ge=0)
     contingency_buffer_hours: Decimal | None = Field(default=None, ge=0)
+    rollover_in_hours: Decimal | None = Field(default=None, ge=0)
     change_reason: str = Field(..., min_length=2, max_length=64)
     cr_ref: str | None = None
     actor_name: str = "Admin"
@@ -68,6 +69,7 @@ class ProjectCreate(BaseModel):
     contracted_cap_hours: Decimal = Field(..., ge=0)
     operational_target_hours: Decimal = Field(..., ge=0)
     contingency_buffer_hours: Decimal = Field(default=Decimal("0.00"), ge=0)
+    rollover_in_hours: Decimal = Field(default=Decimal("0.00"), ge=0)
     start_date: date
     end_date: date | None = None
 

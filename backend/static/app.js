@@ -1325,7 +1325,7 @@ async function loadProjects() {
         ${isAdmin() ? `<div class="flex flex-wrap gap-1.5 shrink-0 justify-end">
           ${p.is_active ? `
             <button onclick="openEditProjectModal('${p.id}')" class="text-[12px] px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium">${t('usr.edit')}</button>
-            <button onclick="openTargetModal('${p.id}', '${p.code}', '${p.operational_target_hours}')" class="text-[12px] px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium">${t('proj.editTarget')}</button>
+            <button onclick="openTargetModal('${p.id}', '${p.code}', '${p.operational_target_hours}', '${p.contingency_buffer_hours}', '${p.rollover_in_hours}')" class="text-[12px] px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium">${t('proj.editTarget')}</button>
             <button onclick="archiveProject('${p.id}', '${p.code}')" class="text-[12px] px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10">${t('grp.archive')}</button>
           ` : `<button onclick="restoreProject('${p.id}')" class="text-[12px] px-2.5 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 text-emerald-600 dark:text-emerald-400">${t('grp.restore')}</button>`}
           <button onclick="deleteProject('${p.id}', '${p.code}', ${p.time_entry_count || 0})" class="text-[12px] px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10">${t('grp.delete')}</button>
@@ -1453,10 +1453,12 @@ window.restoreProject = async (id) => {
   loadProjects();
 };
 
-window.openTargetModal = (id, code, current) => {
+window.openTargetModal = (id, code, current, reserve = '0', rollover = '0') => {
   document.getElementById('tgtProjId').value = id;
   document.getElementById('tgtProjLabel').textContent = `${code} — ${t('modal.currentTarget', { h: current })}`;
   document.getElementById('tgtHours').value = current;
+  document.getElementById('tgtReserve').value = reserve;
+  document.getElementById('tgtRollover').value = rollover;
   openModal('targetModal');
 };
 
@@ -1469,6 +1471,8 @@ document.getElementById('targetForm').addEventListener('submit', async (e) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         operational_target_hours: document.getElementById('tgtHours').value,
+        contingency_buffer_hours: document.getElementById('tgtReserve').value,
+        rollover_in_hours: document.getElementById('tgtRollover').value,
         change_reason: document.getElementById('tgtReason').value,
         cr_ref: document.getElementById('tgtCrRef').value,
       }),
