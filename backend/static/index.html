@@ -495,7 +495,6 @@
         <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.itemType"></span>
           <select id="prjItemType" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent">
             <option value="project" data-i18n="proj.typeProject"></option>
-            <option value="product" data-i18n="proj.typeProduct"></option>
           </select>
         </label>
         <label><span class="text-zinc-500 text-[12px]" data-i18n="col.model"></span>
@@ -507,7 +506,21 @@
           </select>
         </label>
         <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.brand"></span>
-          <input id="prjBrand" value="TamJai" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+          <select id="prjBrand" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent">
+            <option value="Anaplan">Anaplan</option>
+            <option value="SAP">SAP</option>
+            <option value="OneStream">OneStream</option>
+            <option value="Oracle">Oracle</option>
+            <option value="Power BI">Power BI</option>
+            <option value="AI / Custom App">AI / Custom App</option>
+            <option value="TamJai">TamJai</option>
+            <option value="SamGor">SamGor</option>
+            <option value="Marugame">Marugame</option>
+            <option value="Yamagyu">Yamagyu</option>
+            <option value="AXA">AXA</option>
+            <option value="PCG">PCG</option>
+            <option value="Other">Other</option>
+          </select>
         </label>
         <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.region"></span>
           <input id="prjRegion" value="HK" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
@@ -658,6 +671,6 @@
   </div>
 
   </div><!-- /appShell -->
-  <script src="/static/app.js?v=24"></script>
+  <script src="/static/app.js?v=25"></script>
 </body>
 </html>

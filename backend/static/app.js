@@ -92,7 +92,7 @@ const I18N = {
     'proj.editTarget': 'Edit Target',
     'proj.new': 'New Project',
     'proj.editTitle': 'Edit Project',
-    'proj.brand': 'Brand',
+    'proj.brand': 'Brand / Product',
     'proj.region': 'Region',
     'proj.created': 'Project created.',
     'proj.updated': 'Project updated.',
@@ -329,7 +329,7 @@ const I18N = {
     'proj.editTarget': '修改目標',
     'proj.new': '新增專案',
     'proj.editTitle': '編輯專案',
-    'proj.brand': '品牌',
+    'proj.brand': '品牌 / 產品',
     'proj.region': '地區',
     'proj.created': '已建立專案。',
     'proj.updated': '已更新專案。',
@@ -1428,7 +1428,7 @@ document.getElementById('openProjectModalBtn').addEventListener('click', () => {
   document.getElementById('prjClient').disabled = false;
   document.getElementById('prjName').value = '';
   document.getElementById('prjItemType').value = 'project';
-  document.getElementById('prjBrand').value = 'TamJai';
+  document.getElementById('prjBrand').value = 'Anaplan';
   document.getElementById('prjRegion').value = 'HK';
   document.getElementById('prjModel').value = 'tm_capped';
   document.getElementById('prjStartDate').value = `${month}-01`;
@@ -1451,8 +1451,16 @@ window.openEditProjectModal = (id) => {
   document.getElementById('prjClient').value = p.client_name;
   document.getElementById('prjClient').disabled = true;
   document.getElementById('prjName').value = p.name;
-  document.getElementById('prjItemType').value = p.item_type || 'project';
-  document.getElementById('prjBrand').value = p.brand_tag;
+  document.getElementById('prjItemType').value = 'project';
+  const brandSel = document.getElementById('prjBrand');
+  const bVal = p.brand_tag || 'Other';
+  if (!Array.from(brandSel.options).some(o => o.value === bVal)) {
+    const opt = document.createElement('option');
+    opt.value = bVal;
+    opt.textContent = bVal;
+    brandSel.appendChild(opt);
+  }
+  brandSel.value = bVal;
   document.getElementById('prjRegion').value = p.region_tag;
   document.getElementById('prjModel').value = p.billing_model;
   document.getElementById('prjStartDate').value = p.start_date || '';
