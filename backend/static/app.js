@@ -192,6 +192,10 @@ const I18N = {
     'type.internal_overhead': 'Internal Overhead',
     'type.annual_leave': 'Annual Leave',
     'cal.alBadge': 'AL',
+    'cal.alFrom': 'From Date',
+    'cal.alTo': 'To Date',
+    'cal.alSkipHol': 'Skip weekends & HK public holidays',
+    'cal.alSaved': 'Annual leave saved: {n} day(s) ({s} skipped).',
     'cal.alLegend': 'Teal cells = Annual Leave (excluded from project burn)',
     'cal.holidayTitle': 'HK Public Holidays:',
     'cal.holidaySource': 'Source: GovHK',
@@ -425,6 +429,10 @@ const I18N = {
     'type.internal_overhead': '內部行政 / 培訓',
     'type.annual_leave': '年假 (Annual Leave)',
     'cal.alBadge': '年假',
+    'cal.alFrom': '開始日期',
+    'cal.alTo': '結束日期',
+    'cal.alSkipHol': '略過週末及香港公眾假期',
+    'cal.alSaved': '已登記年假：共 {n} 天（略過 {s} 天）。',
     'cal.alLegend': '青綠色格 = 年假（不計入專案消耗工時）',
     'cal.holidayTitle': '本月香港公眾假期：',
     'cal.holidaySource': '資料來源：香港政府一站通',
@@ -1155,6 +1163,25 @@ async function loadCalendar() {
   renderCalendarFromState();
 }
 
+function syncLogModalTypeUi() {
+  const isAL = document.getElementById('logType').value === 'annual_leave' && !state.editingEntryId;
+  document.getElementById('logDateLabel').textContent = isAL ? t('cal.alFrom') : t('col.date');
+  document.getElementById('logDateToWrap').classList.toggle('hidden', !isAL);
+  document.getElementById('logSkipHolWrap').classList.toggle('hidden', !isAL);
+  document.getElementById('logDateTo').required = isAL;
+  document.getElementById('logHoursWrap').classList.toggle('col-span-2', isAL);
+  if (isAL && (!document.getElementById('logDateTo').value || document.getElementById('logDateTo').value < document.getElementById('logDate').value)) {
+    document.getElementById('logDateTo').value = document.getElementById('logDate').value;
+  }
+}
+
+document.getElementById('logType').addEventListener('change', syncLogModalTypeUi);
+document.getElementById('logDate').addEventListener('change', () => {
+  if (document.getElementById('logType').value === 'annual_leave' && document.getElementById('logDateTo').value < document.getElementById('logDate').value) {
+    document.getElementById('logDateTo').value = document.getElementById('logDate').value;
+  }
+});
+
 window.openEditEntryModal = async (entryId) => {
   const e = (state.calEntries || []).find(x => x.id === entryId);
   if (!e) return;
@@ -1165,10 +1192,12 @@ window.openEditEntryModal = async (entryId) => {
   document.getElementById('logGroup').value = e.user_group_id;
   document.getElementById('logUser').value = e.user_id;
   document.getElementById('logDate').value = e.work_date;
+  document.getElementById('logDateTo').value = e.work_date;
   document.getElementById('logHours').value = Number(e.hours);
   document.getElementById('logType').value = e.work_type;
   document.getElementById('logRemarks').value = e.remarks || '';
   document.getElementById('logDeleteBtn').classList.remove('hidden');
+  syncLogModalTypeUi();
   openModal('logModal');
 };
 
@@ -1194,9 +1223,13 @@ window.openLogModalPrefill = async (projectId, groupId, userId, isoDate, hours) 
   if (groupId) document.getElementById('logGroup').value = groupId;
   if (isAdmin() && userId) document.getElementById('logUser').value = userId;
   else if (!isAdmin() && state.user) document.getElementById('logUser').value = state.user.id;
-  if (isoDate) document.getElementById('logDate').value = isoDate;
+  if (isoDate) {
+    document.getElementById('logDate').value = isoDate;
+    document.getElementById('logDateTo').value = isoDate;
+  }
   if (hours) document.getElementById('logHours').value = hours;
   document.getElementById('logRemarks').value = '';
+  syncLogModalTypeUi();
   openModal('logModal');
 };
 
@@ -1277,7 +1310,49 @@ document.getElementById('copyForm').addEventListener('submit', async (e) => {
 
 document.getElementById('logForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const workType = document.getElementById('logType').value;
+  const fromStr = document.getElementById('logDate').value;
+  const toStr = document.getElementById('logDateTo').value || fromStr;
+  const isALRange = workType === 'annual_leave' && !state.editingEntryId && toStr > fromStr;
+
   try {
+    if (isALRange) {
+      const skipHol = document.getElementById('logSkipHol').checked;
+      const startDt = new Date(fromStr + 'T00:00:00');
+      const endDt = new Date(toStr + 'T00:00:00');
+      let saved = 0;
+      let skipped = 0;
+      let lastMonth = fromStr.slice(0, 7);
+      for (let dt = new Date(startDt); dt <= endDt; dt.setDate(dt.getDate() + 1)) {
+        const iso = formatIso(dt);
+        const dow = dt.getDay();
+        if (skipHol && (dow === 0 || dow === 6 || HK_HOLIDAYS[iso])) {
+          skipped++;
+          continue;
+        }
+        await api('/api/v1/time-entries/cell', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            project_id: document.getElementById('logProject').value,
+            user_group_id: document.getElementById('logGroup').value,
+            user_id: document.getElementById('logUser').value,
+            work_date: iso,
+            hours: document.getElementById('logHours').value,
+            work_type: workType,
+            remarks: document.getElementById('logRemarks').value,
+          }),
+        });
+        saved++;
+        lastMonth = iso.slice(0, 7);
+      }
+      toast(t('cal.alSaved', { n: saved, s: skipped }));
+      document.getElementById('calMonth').value = lastMonth;
+      closeModal('logModal');
+      loadCalendar();
+      return;
+    }
+
     const res = await api('/api/v1/time-entries/cell', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -1285,9 +1360,9 @@ document.getElementById('logForm').addEventListener('submit', async (e) => {
         project_id: document.getElementById('logProject').value,
         user_group_id: document.getElementById('logGroup').value,
         user_id: document.getElementById('logUser').value,
-        work_date: document.getElementById('logDate').value,
+        work_date: fromStr,
         hours: document.getElementById('logHours').value,
-        work_type: document.getElementById('logType').value,
+        work_type: workType,
         remarks: document.getElementById('logRemarks').value,
       }),
     });
