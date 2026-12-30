@@ -193,6 +193,8 @@ const I18N = {
     'type.annual_leave': 'Annual Leave',
     'cal.alBadge': 'AL',
     'cal.alLegend': 'Teal cells = Annual Leave (excluded from project burn)',
+    'cal.holidayTitle': 'HK Public Holidays:',
+    'cal.holidaySource': 'Source: GovHK',
 
     'reason.CLIENT_CR': 'Client Change Request',
     'reason.SCOPE_REDUCTION': 'Scope Reduction',
@@ -424,6 +426,8 @@ const I18N = {
     'type.annual_leave': '年假 (Annual Leave)',
     'cal.alBadge': '年假',
     'cal.alLegend': '青綠色格 = 年假（不計入專案消耗工時）',
+    'cal.holidayTitle': '本月香港公眾假期：',
+    'cal.holidaySource': '資料來源：香港政府一站通',
 
     'reason.CLIENT_CR': '客戶變更要求 (CR)',
     'reason.SCOPE_REDUCTION': '縮減範圍',
@@ -985,6 +989,51 @@ document.getElementById('calBulkDeleteBtn').addEventListener('click', async () =
   } catch (err) { toast(err.message, true); }
 });
 
+// Official Hong Kong General Holidays (2026 & 2027) — https://www.gov.hk/tc/about/abouthk/holiday/
+const HK_HOLIDAYS = {
+  // 2026
+  '2026-01-01': { en: "New Year's Day", zh: '一月一日' },
+  '2026-02-17': { en: "Lunar New Year's Day", zh: '農曆年初一' },
+  '2026-02-18': { en: '2nd Day of Lunar New Year', zh: '農曆年初二' },
+  '2026-02-19': { en: '3rd Day of Lunar New Year', zh: '農曆年初三' },
+  '2026-04-03': { en: 'Good Friday', zh: '耶穌受難節' },
+  '2026-04-04': { en: 'Day following Good Friday', zh: '耶穌受難節翌日' },
+  '2026-04-06': { en: 'Day following Ching Ming Festival', zh: '清明節翌日' },
+  '2026-04-07': { en: 'Day following Easter Monday', zh: '復活節星期一翌日' },
+  '2026-05-01': { en: 'Labour Day', zh: '勞動節' },
+  '2026-05-25': { en: 'Day following Buddha\'s Birthday', zh: '佛誕翌日' },
+  '2026-06-19': { en: 'Tuen Ng Festival', zh: '端午節' },
+  '2026-07-01': { en: 'HKSAR Establishment Day', zh: '香港特別行政區成立紀念日' },
+  '2026-09-26': { en: 'Day following Mid-Autumn Festival', zh: '中秋節翌日' },
+  '2026-10-01': { en: 'National Day', zh: '國慶日' },
+  '2026-10-19': { en: 'Day following Chung Yeung Festival', zh: '重陽節翌日' },
+  '2026-12-25': { en: 'Christmas Day', zh: '聖誕節' },
+  '2026-12-26': { en: 'First weekday after Christmas Day', zh: '聖誕節後第一個周日' },
+  // 2027
+  '2027-01-01': { en: "New Year's Day", zh: '一月一日' },
+  '2027-02-06': { en: "Lunar New Year's Day", zh: '農曆年初一' },
+  '2027-02-08': { en: '3rd Day of Lunar New Year', zh: '農曆年初三' },
+  '2027-02-09': { en: '4th Day of Lunar New Year', zh: '農曆年初四' },
+  '2027-03-26': { en: 'Good Friday', zh: '耶穌受難節' },
+  '2027-03-27': { en: 'Day following Good Friday', zh: '耶穌受難節翌日' },
+  '2027-03-29': { en: 'Easter Monday', zh: '復活節星期一' },
+  '2027-04-05': { en: 'Ching Ming Festival', zh: '清明節' },
+  '2027-05-01': { en: 'Labour Day', zh: '勞動節' },
+  '2027-05-13': { en: "The Birthday of the Buddha", zh: '佛誕' },
+  '2027-06-09': { en: 'Tuen Ng Festival', zh: '端午節' },
+  '2027-07-01': { en: 'HKSAR Establishment Day', zh: '香港特別行政區成立紀念日' },
+  '2027-09-16': { en: 'Day following Mid-Autumn Festival', zh: '中秋節翌日' },
+  '2027-10-01': { en: 'National Day', zh: '國慶日' },
+  '2027-10-08': { en: 'Chung Yeung Festival', zh: '重陽節' },
+  '2027-12-25': { en: 'Christmas Day', zh: '聖誕節' },
+  '2027-12-27': { en: 'First weekday after Christmas Day', zh: '聖誕節後第一個周日' },
+};
+
+function getHolidayName(isoDate) {
+  const h = HK_HOLIDAYS[isoDate];
+  return h ? (state.lang === 'zh' ? h.zh : h.en) : null;
+}
+
 function renderCalendarFromState() {
   const month = document.getElementById('calMonth').value || '2026-10';
   const [y, m] = month.split('-').map(Number);
@@ -1017,10 +1066,18 @@ function renderCalendarFromState() {
   };
 
   let html = `<thead><tr class="bg-zinc-50 dark:bg-zinc-900/60 border-b border-zinc-200 dark:border-zinc-800"><th class="px-2.5 py-2 text-left sticky left-0 bg-zinc-50 dark:bg-zinc-900 min-w-[220px]">${t('cal.rowHeader')}</th>`;
+  const monthHolidays = [];
   for (let d = 1; d <= daysInMonth; d++) {
     const dow = new Date(y, m - 1, d).getDay();
     const wknd = dow === 0 || dow === 6;
-    html += `<th class="px-1 py-1.5 text-center font-medium leading-tight ${wknd ? 'bg-zinc-100 dark:bg-zinc-800/70 text-rose-500/80 dark:text-rose-400/80' : 'text-zinc-500'}"><div>${d}</div><div class="text-[9px] font-normal opacity-80">${weekdays[dow]}</div></th>`;
+    const iso = `${month}-${String(d).padStart(2, '0')}`;
+    const hol = getHolidayName(iso);
+    if (hol) monthHolidays.push({ iso, d, dow, name: hol });
+    const thCls = hol
+      ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 font-semibold'
+      : wknd ? 'bg-zinc-100 dark:bg-zinc-800/70 text-rose-500/80 dark:text-rose-400/80' : 'text-zinc-500';
+    const titleAttr = hol ? `title="${iso}: ${hol}"` : '';
+    html += `<th ${titleAttr} class="px-1 py-1.5 text-center font-medium leading-tight ${thCls}"><div>${d}${hol ? '<span class="inline-block w-1 h-1 rounded-full bg-rose-500 ml-0.5 align-top"></span>' : ''}</div><div class="text-[9px] font-normal opacity-80">${weekdays[dow]}</div></th>`;
   }
   html += `<th class="px-2.5 py-2 text-right font-medium text-zinc-500">${t('cal.total')}</th></tr></thead><tbody>`;
 
@@ -1035,22 +1092,36 @@ function renderCalendarFromState() {
       const wknd = isWeekend(d);
       sum += h;
       const iso = `${month}-${String(d).padStart(2, '0')}`;
+      const hol = getHolidayName(iso);
       const cls = selected
         ? 'bg-rose-600 text-white font-semibold ring-2 ring-inset ring-rose-400'
         : isAL
           ? 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-300 font-semibold'
-          : h === 0 ? `${wknd ? 'bg-zinc-50 dark:bg-zinc-900/40' : ''} text-zinc-300 dark:text-zinc-700` : h > 12 ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 font-semibold' : h > 8 ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 font-medium' : h >= 4 ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-medium' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
+          : h === 0 ? `${hol ? 'bg-rose-50/70 dark:bg-rose-500/10' : wknd ? 'bg-zinc-50 dark:bg-zinc-900/40' : ''} text-zinc-300 dark:text-zinc-700` : h > 12 ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 font-semibold' : h > 8 ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 font-medium' : h >= 4 ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-medium' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
       const onClick = multi
         ? (eid ? `toggleSelectEntry('${eid}')` : '')
         : (eid ? `openEditEntryModal('${eid}')` : `openLogModalPrefill('${r.project_id}','${r.user_group_id}','${r.user_id}','${iso}',8)`);
       const cellText = h ? (isAL ? `${t('cal.alBadge')}` : h.toFixed(1)) : '';
-      const cellTitle = isAL ? `title="${t('type.annual_leave')}: ${h.toFixed(1)}h"` : '';
+      const cellTitle = isAL ? `title="${t('type.annual_leave')}: ${h.toFixed(1)}h"` : (hol ? `title="${iso}: ${hol}"` : '');
       html += `<td ${cellTitle} ${onClick ? `onclick="${onClick}"` : ''} class="heat-cell text-center border border-zinc-100 dark:border-zinc-800/70 ${cls}">${cellText}</td>`;
     }
     html += `<td class="px-2.5 py-1.5 text-right font-semibold">${sum.toFixed(1)}</td></tr>`;
   }
   html += `</tbody>`;
   document.getElementById('calendarGrid').innerHTML = html;
+
+  const strip = document.getElementById('calHolidayStrip');
+  if (strip) {
+    if (monthHolidays.length) {
+      strip.classList.remove('hidden');
+      strip.innerHTML = `<span class="font-medium text-rose-600 dark:text-rose-400">${t('cal.holidayTitle')}</span>`
+        + monthHolidays.map(h => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-rose-200 bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/20 text-[11px]"><b>${h.iso} (${weekdays[h.dow]})</b> ${h.name}</span>`).join('')
+        + `<a href="https://www.gov.hk/tc/about/abouthk/holiday/" target="_blank" rel="noopener" class="ml-auto text-[11px] text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 underline">${t('cal.holidaySource')}</a>`;
+    } else {
+      strip.classList.add('hidden');
+      strip.innerHTML = '';
+    }
+  }
 
   document.getElementById('calEntriesTable').innerHTML = entries.slice(-30).reverse().map(e => {
     const checked = state.selectedEntryIds.has(e.id) ? 'checked' : '';
