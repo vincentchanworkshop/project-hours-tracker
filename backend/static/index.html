@@ -209,9 +209,16 @@
             <h2 id="scurveTitle" class="text-[13px] font-semibold" data-i18n="dash.chartScurve"></h2>
             <span id="scurveSubtitle" class="text-[11px] text-zinc-400" data-i18n="dash.chartScurveHint"></span>
           </div>
-          <div class="inline-flex rounded-md border border-zinc-200 dark:border-zinc-700 overflow-hidden text-[11px] font-medium">
-            <button type="button" id="modeBurnupBtn" class="px-2.5 py-1 transition-colors" data-i18n="dash.modeBurnup"></button>
-            <button type="button" id="modeBurndownBtn" class="px-2.5 py-1 transition-colors" data-i18n="dash.modeBurndown"></button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="sprintDateControls" class="hidden items-center gap-1.5 text-[11px]">
+              <input id="sprintStartDate" type="date" class="px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900" title="Sprint Start" />
+              <span class="text-zinc-400">→</span>
+              <input id="sprintEndDate" type="date" class="px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900" title="Sprint End" />
+            </div>
+            <div class="inline-flex rounded-md border border-zinc-200 dark:border-zinc-700 overflow-hidden text-[11px] font-medium">
+              <button type="button" id="modeBurnupBtn" class="px-2.5 py-1 transition-colors" data-i18n="dash.modeBurnup"></button>
+              <button type="button" id="modeBurndownBtn" class="px-2.5 py-1 transition-colors" data-i18n="dash.modeBurndown"></button>
+            </div>
           </div>
         </div>
         <div id="chartScurve" class="w-full h-60"></div>
@@ -294,7 +301,14 @@
           <h1 class="text-xl font-semibold tracking-tight" data-i18n="proj.title"></h1>
           <p class="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5" data-i18n="proj.subtitle"></p>
         </div>
-        <button id="openProjectModalBtn" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="proj.new"></button>
+        <div class="flex items-center gap-2">
+          <select id="projTypeFilter" class="text-[13px] px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900">
+            <option value="all" data-i18n="proj.filterAll"></option>
+            <option value="project" data-i18n="proj.typeProject"></option>
+            <option value="product" data-i18n="proj.typeProduct"></option>
+          </select>
+          <button id="openProjectModalBtn" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="proj.new"></button>
+        </div>
       </div>
       <div id="projectsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
@@ -468,11 +482,11 @@
         <label class="col-span-2"><span class="text-zinc-500 text-[12px]" data-i18n="col.name"></span>
           <input id="prjName" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
         </label>
-        <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.brand"></span>
-          <input id="prjBrand" value="TamJai" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
-        </label>
-        <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.region"></span>
-          <input id="prjRegion" value="HK" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.itemType"></span>
+          <select id="prjItemType" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent">
+            <option value="project" data-i18n="proj.typeProject"></option>
+            <option value="product" data-i18n="proj.typeProduct"></option>
+          </select>
         </label>
         <label><span class="text-zinc-500 text-[12px]" data-i18n="col.model"></span>
           <select id="prjModel" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent">
@@ -482,7 +496,19 @@
             <option value="rollout_retainer" data-i18n="model.rollout_retainer"></option>
           </select>
         </label>
-        <label id="prjTargetWrap"><span class="text-zinc-500 text-[12px]" data-i18n="proj.target"></span>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.brand"></span>
+          <input id="prjBrand" value="TamJai" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.region"></span>
+          <input id="prjRegion" value="HK" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.startDate"></span>
+          <input id="prjStartDate" type="date" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.endDate"></span>
+          <input id="prjEndDate" type="date" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label id="prjTargetWrap" class="col-span-2"><span class="text-zinc-500 text-[12px]" data-i18n="proj.target"></span>
           <input id="prjTarget" type="number" step="0.5" value="200" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
         </label>
       </div>
@@ -595,6 +621,6 @@
   </div>
 
   </div><!-- /appShell -->
-  <script src="/static/app.js?v=19"></script>
+  <script src="/static/app.js?v=20"></script>
 </body>
 </html>

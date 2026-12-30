@@ -89,6 +89,7 @@ class Project(Base):
     region_tag: Mapped[str] = mapped_column(String(20), nullable=False, default="HK")
     cost_center: Mapped[str] = mapped_column(String(40), nullable=False, default="CAPEX")
     billing_model: Mapped[str] = mapped_column(String(32), nullable=False, default="tm_capped")
+    item_type: Mapped[str] = mapped_column(String(16), nullable=False, default="project")  # project, product
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="active")
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="HKD")
     contracted_cap_hours: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("0.00"))

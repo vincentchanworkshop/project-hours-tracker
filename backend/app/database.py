@@ -45,10 +45,16 @@ def init_db() -> None:
     from sqlalchemy import inspect, text
     from app import models  # noqa: F401
     Base.metadata.create_all(bind=engine)
-    # Safe additive migration for existing PostgreSQL/SQLite volumes
+    # Safe additive migrations for existing PostgreSQL/SQLite volumes
     inspector = inspect(engine)
-    if "users" in inspector.get_table_names():
+    tables = inspector.get_table_names()
+    if "users" in tables:
         cols = {c["name"] for c in inspector.get_columns("users")}
         if "password_hash" not in cols:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE users ADD COLUMN password_hash TEXT"))
+    if "projects" in tables:
+        pcols = {c["name"] for c in inspector.get_columns("projects")}
+        if "item_type" not in pcols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE projects ADD COLUMN item_type VARCHAR(16) NOT NULL DEFAULT 'project'"))

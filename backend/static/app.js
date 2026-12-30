@@ -99,6 +99,13 @@ const I18N = {
     'proj.statusMsg': 'Project {c} {s}.',
     'proj.restored': 'Project restored.',
     'proj.confirmDelete': 'Remove project {c}? ({e} time entries will also be deleted.)',
+    'proj.itemType': 'Type',
+    'proj.filterAll': 'All Types',
+    'proj.typeProject': 'Project',
+    'proj.typeProduct': 'Product',
+    'proj.startDate': 'Target Start Date',
+    'proj.endDate': 'Target End Date',
+    'proj.dateRange': 'Dates: {s} → {e}',
     'proj.target': 'Target',
     'proj.buffer': 'Reserve',
     'proj.rollover': 'Rollover',
@@ -323,6 +330,13 @@ const I18N = {
     'proj.statusMsg': '專案 {c} 已{s}。',
     'proj.restored': '已還原專案。',
     'proj.confirmDelete': '確定要永久刪除專案「{c}」嗎？（將一併刪除 {e} 筆工時紀錄）',
+    'proj.itemType': '項目類型',
+    'proj.filterAll': '全部類型',
+    'proj.typeProject': '專案 (Project)',
+    'proj.typeProduct': '產品 (Product)',
+    'proj.startDate': '目標開始日期',
+    'proj.endDate': '目標結束日期',
+    'proj.dateRange': '期間：{s} → {e}',
     'proj.target': '目標工時',
     'proj.buffer': '預留緩衝',
     'proj.rollover': '上月滾存',
@@ -723,7 +737,7 @@ async function loadDashboard() {
     return `
       <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
         <td class="px-4 py-2.5 font-medium whitespace-nowrap">${p.code}</td>
-        <td class="px-4 py-2.5">${p.name}</td>
+        <td class="px-4 py-2.5">${p.name} <span class="ml-1">${itemTypeBadge(p.item_type)}</span></td>
         <td class="px-4 py-2.5 text-zinc-500 whitespace-nowrap">${t('model.' + p.billing_model)}</td>
         <td class="px-4 py-2.5 text-right">${p.effective_target_hours}</td>
         <td class="px-4 py-2.5 text-right font-medium">${p.billable_hours}</td>
@@ -795,47 +809,80 @@ function renderScurveChart() {
   document.getElementById('modeBurnupBtn').className = isDown ? idleCls : activeCls;
   document.getElementById('modeBurndownBtn').className = isDown ? activeCls : idleCls;
 
+  const sprintCtrl = document.getElementById('sprintDateControls');
+  sprintCtrl.classList.toggle('hidden', !isDown);
+  sprintCtrl.classList.toggle('flex', isDown);
+
+  const month = document.getElementById('dashMonth').value || '2026-10';
+  const [my, mm] = month.split('-').map(Number);
+  const startEl = document.getElementById('sprintStartDate');
+  const endEl = document.getElementById('sprintEndDate');
+  if (!startEl.value) startEl.value = `${month}-01`;
+  if (!endEl.value) endEl.value = `${month}-${pad2(new Date(my, mm, 0).getDate())}`;
+
   if (!state.charts.scurve) state.charts.scurve = echarts.init(document.getElementById('chartScurve'));
   const totalTarget = Number(data.kpis.portfolio_effective_target_hours || 0);
-  const dates = data.scurve.map(s => s.date.slice(5));
 
-  const series = isDown
-    ? [
-        {
-          name: t('dash.remainingActual'),
-          type: 'line',
-          smooth: true,
-          areaStyle: { opacity: 0.1 },
-          data: data.scurve.map(s => Number(Math.max(0, totalTarget - Number(s.cumulative_actual)).toFixed(2))),
-          itemStyle: { color: '#2563eb' },
-        },
-        {
-          name: t('dash.remainingIdeal'),
-          type: 'line',
-          smooth: false,
-          lineStyle: { type: 'dashed' },
-          data: data.scurve.map(s => Number(Math.max(0, totalTarget - Number(s.planned_baseline)).toFixed(2))),
-          itemStyle: { color: '#71717a' },
-        },
-      ]
-    : [
-        {
-          name: t('col.actual'),
-          type: 'line',
-          smooth: true,
-          areaStyle: { opacity: 0.08 },
-          data: data.scurve.map(s => Number(s.cumulative_actual)),
-          itemStyle: { color: '#2563eb' },
-        },
-        {
-          name: t('col.target'),
-          type: 'line',
-          smooth: true,
-          lineStyle: { type: 'dashed' },
-          data: data.scurve.map(s => Number(s.planned_baseline)),
-          itemStyle: { color: '#71717a' },
-        },
-      ];
+  let dates = data.scurve.map(s => s.date.slice(5));
+  let series;
+
+  if (isDown) {
+    const dailyMap = new Map(data.scurve.map(s => [s.date, Number(s.daily_hours || 0)]));
+    const sDate = new Date(startEl.value + 'T00:00:00');
+    const eDate = new Date(endEl.value + 'T00:00:00');
+    const span = Math.max(1, Math.round((eDate - sDate) / 86400000));
+    const labels = [];
+    const actualRem = [];
+    const idealRem = [];
+    let cum = 0;
+    for (let i = 0; i <= Math.min(span, 90); i++) {
+      const dt = new Date(sDate);
+      dt.setDate(sDate.getDate() + i);
+      const iso = formatIso(dt);
+      labels.push(iso.slice(5));
+      cum += dailyMap.get(iso) || 0;
+      actualRem.push(Number(Math.max(0, totalTarget - cum).toFixed(2)));
+      idealRem.push(Number(Math.max(0, totalTarget * (1 - i / span)).toFixed(2)));
+    }
+    dates = labels;
+    series = [
+      {
+        name: t('dash.remainingActual'),
+        type: 'line',
+        smooth: false,
+        areaStyle: { opacity: 0.1 },
+        data: actualRem,
+        itemStyle: { color: '#2563eb' },
+      },
+      {
+        name: t('dash.remainingIdeal'),
+        type: 'line',
+        smooth: false,
+        lineStyle: { type: 'dashed' },
+        data: idealRem,
+        itemStyle: { color: '#71717a' },
+      },
+    ];
+  } else {
+    series = [
+      {
+        name: t('col.actual'),
+        type: 'line',
+        smooth: true,
+        areaStyle: { opacity: 0.08 },
+        data: data.scurve.map(s => Number(s.cumulative_actual)),
+        itemStyle: { color: '#2563eb' },
+      },
+      {
+        name: t('col.target'),
+        type: 'line',
+        smooth: true,
+        lineStyle: { type: 'dashed' },
+        data: data.scurve.map(s => Number(s.planned_baseline)),
+        itemStyle: { color: '#71717a' },
+      },
+    ];
+  }
 
   state.charts.scurve.setOption({
     backgroundColor: 'transparent',
@@ -857,6 +904,8 @@ document.getElementById('modeBurndownBtn').addEventListener('click', () => {
   state.scurveMode = 'burndown';
   renderScurveChart();
 });
+document.getElementById('sprintStartDate').addEventListener('change', renderScurveChart);
+document.getElementById('sprintEndDate').addEventListener('change', renderScurveChart);
 document.getElementById('dashMonth').addEventListener('change', loadDashboard);
 
 // 2. CALENDAR (with direct click-on-cell logging!)
@@ -1177,16 +1226,30 @@ document.getElementById('logForm').addEventListener('submit', async (e) => {
   } catch (err) { toast(err.message, true); }
 });
 
+function itemTypeBadge(type) {
+  const isProd = type === 'product';
+  return isProd
+    ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded border border-violet-200 bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300 dark:border-violet-500/20 text-[10px] font-medium">${t('proj.typeProduct')}</span>`
+    : `<span class="inline-flex items-center px-1.5 py-0.5 rounded border border-blue-200 bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/20 text-[10px] font-medium">${t('proj.typeProject')}</span>`;
+}
+
 // 3. PROJECTS & TARGETS (Full CRUD)
 async function loadProjects() {
   state.projects = await api('/api/v1/projects?include_inactive=true');
-  document.getElementById('projectsList').innerHTML = state.projects.map(p => `
+  const filter = (document.getElementById('projTypeFilter') || {}).value || 'all';
+  const filtered = filter === 'all' ? state.projects : state.projects.filter(p => (p.item_type || 'project') === filter);
+  document.getElementById('projectsList').innerHTML = filtered.map(p => `
     <div class="panel p-4 space-y-3 ${p.is_active ? '' : 'opacity-65'}">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-[11px] font-medium text-blue-600 dark:text-blue-400">${p.code} · v${p.baseline_version} ${p.is_active ? '' : `· <span class="text-zinc-500">${t('grp.archived')}</span>`}</div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-medium text-blue-600 dark:text-blue-400">${p.code} · v${p.baseline_version}</span>
+            ${itemTypeBadge(p.item_type)}
+            ${p.is_active ? '' : `<span class="text-[11px] text-zinc-500">${t('grp.archived')}</span>`}
+          </div>
           <h3 class="text-[14px] font-semibold mt-0.5">${p.name}</h3>
           <p class="text-[12px] text-zinc-500 mt-0.5">${p.client_name} · ${p.brand_tag} (${p.region_tag}) · ${t('model.' + p.billing_model)}</p>
+          ${(p.start_date || p.end_date) ? `<p class="text-[11px] text-zinc-400 mt-0.5">${t('proj.dateRange', { s: p.start_date || '—', e: p.end_date || '—' })}</p>` : ''}
         </div>
         ${isAdmin() ? `<div class="flex flex-wrap gap-1.5 shrink-0 justify-end">
           ${p.is_active ? `
@@ -1207,7 +1270,11 @@ async function loadProjects() {
   `).join('');
 }
 
+document.getElementById('projTypeFilter').addEventListener('change', loadProjects);
+
 document.getElementById('openProjectModalBtn').addEventListener('click', () => {
+  const month = document.getElementById('dashMonth').value || '2026-10';
+  const [y, m] = month.split('-').map(Number);
   document.getElementById('projectModalTitle').textContent = t('proj.new');
   document.getElementById('prjId').value = '';
   document.getElementById('prjCode').value = '';
@@ -1215,9 +1282,12 @@ document.getElementById('openProjectModalBtn').addEventListener('click', () => {
   document.getElementById('prjClient').value = 'TAMJAI';
   document.getElementById('prjClient').disabled = false;
   document.getElementById('prjName').value = '';
+  document.getElementById('prjItemType').value = 'project';
   document.getElementById('prjBrand').value = 'TamJai';
   document.getElementById('prjRegion').value = 'HK';
   document.getElementById('prjModel').value = 'tm_capped';
+  document.getElementById('prjStartDate').value = `${month}-01`;
+  document.getElementById('prjEndDate').value = `${month}-${pad2(new Date(y, m, 0).getDate())}`;
   document.getElementById('prjTarget').value = '200';
   document.getElementById('prjTargetWrap').classList.remove('hidden');
   openModal('projectModal');
@@ -1233,9 +1303,12 @@ window.openEditProjectModal = (id) => {
   document.getElementById('prjClient').value = p.client_name;
   document.getElementById('prjClient').disabled = true;
   document.getElementById('prjName').value = p.name;
+  document.getElementById('prjItemType').value = p.item_type || 'project';
   document.getElementById('prjBrand').value = p.brand_tag;
   document.getElementById('prjRegion').value = p.region_tag;
   document.getElementById('prjModel').value = p.billing_model;
+  document.getElementById('prjStartDate').value = p.start_date || '';
+  document.getElementById('prjEndDate').value = p.end_date || '';
   document.getElementById('prjTargetWrap').classList.add('hidden');
   openModal('projectModal');
 };
@@ -1250,9 +1323,12 @@ document.getElementById('projectForm').addEventListener('submit', async (e) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: document.getElementById('prjName').value,
+          item_type: document.getElementById('prjItemType').value,
           brand_tag: document.getElementById('prjBrand').value,
           region_tag: document.getElementById('prjRegion').value,
           billing_model: document.getElementById('prjModel').value,
+          start_date: document.getElementById('prjStartDate').value || null,
+          end_date: document.getElementById('prjEndDate').value || null,
         }),
       });
       toast(t('proj.updated'));
@@ -1265,13 +1341,15 @@ document.getElementById('projectForm').addEventListener('submit', async (e) => {
           code: document.getElementById('prjCode').value,
           client_code: document.getElementById('prjClient').value,
           name: document.getElementById('prjName').value,
+          item_type: document.getElementById('prjItemType').value,
           brand_tag: document.getElementById('prjBrand').value,
           region_tag: document.getElementById('prjRegion').value,
           billing_model: document.getElementById('prjModel').value,
           contracted_cap_hours: tgt,
           operational_target_hours: tgt,
           contingency_buffer_hours: 0,
-          start_date: `${document.getElementById('dashMonth').value || '2026-10'}-01`,
+          start_date: document.getElementById('prjStartDate').value || `${document.getElementById('dashMonth').value || '2026-10'}-01`,
+          end_date: document.getElementById('prjEndDate').value || null,
         }),
       });
       toast(t('proj.created'));

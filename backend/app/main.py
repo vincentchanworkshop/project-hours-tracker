@@ -435,6 +435,9 @@ def list_projects(include_inactive: bool = False, _u: User = Depends(get_current
             "region_tag": p.region_tag,
             "cost_center": p.cost_center,
             "billing_model": p.billing_model,
+            "item_type": getattr(p, "item_type", "project") or "project",
+            "start_date": p.start_date.isoformat() if p.start_date else "",
+            "end_date": p.end_date.isoformat() if p.end_date else "",
             "currency": p.currency,
             "is_active": p.is_active,
             "contracted_cap_hours": f"{_q2(Decimal(p.contracted_cap_hours)):.2f}",
@@ -476,11 +479,13 @@ def create_project(payload: ProjectCreate, admin: User = Depends(require_admin),
         region_tag=payload.region_tag,
         cost_center=payload.cost_center,
         billing_model=payload.billing_model,
+        item_type=payload.item_type if payload.item_type in ("project", "product") else "project",
         currency=payload.currency,
         contracted_cap_hours=_q2(payload.contracted_cap_hours),
         operational_target_hours=_q2(payload.operational_target_hours),
         contingency_buffer_hours=_q2(payload.contingency_buffer_hours),
         start_date=payload.start_date,
+        end_date=payload.end_date,
     )
     db.add(p)
     db.flush()
@@ -503,8 +508,14 @@ def update_project(project_id: str, payload: ProjectUpdate, admin: User = Depend
         p.region_tag = payload.region_tag.strip()
     if payload.billing_model is not None:
         p.billing_model = payload.billing_model
+    if payload.item_type in ("project", "product"):
+        p.item_type = payload.item_type
     if payload.cost_center is not None:
         p.cost_center = payload.cost_center
+    if payload.start_date is not None:
+        p.start_date = payload.start_date
+    if payload.end_date is not None:
+        p.end_date = payload.end_date
     record_audit(db, "update", "project", p.id, f"Updated project {p.code} ({p.name})", admin.full_name)
     db.commit()
     cache_service.invalidate_prefix("pb:dash:")

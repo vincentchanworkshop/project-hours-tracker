@@ -63,11 +63,13 @@ class ProjectCreate(BaseModel):
     region_tag: str = "HK"
     cost_center: str = "CAPEX"
     billing_model: str = "tm_capped"
+    item_type: str = "project"  # project, product
     currency: str = "HKD"
     contracted_cap_hours: Decimal = Field(..., ge=0)
     operational_target_hours: Decimal = Field(..., ge=0)
     contingency_buffer_hours: Decimal = Field(default=Decimal("0.00"), ge=0)
     start_date: date
+    end_date: date | None = None
 
 
 class ProjectUpdate(BaseModel):
@@ -75,7 +77,10 @@ class ProjectUpdate(BaseModel):
     brand_tag: str | None = None
     region_tag: str | None = None
     billing_model: str | None = None
+    item_type: str | None = None
     cost_center: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
 
 
 class TimeEntryCellUpsert(BaseModel):
