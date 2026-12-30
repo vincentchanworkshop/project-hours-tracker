@@ -1,0 +1,37 @@
+name: Update HK Public Holidays (Mid-Year)
+
+on:
+  schedule:
+    # Runs every year on June 15 at 09:00 HKT (01:00 UTC)
+    - cron: "0 1 15 6 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-hk-holidays:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch official GovHK holidays and update app.js
+        run: python scripts/update_hk_holidays.py
+
+      - name: Commit and push if updated (triggers Vercel redeploy)
+        run: |
+          if [ -n "$(git status --porcelain backend/static/app.js)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add backend/static/app.js
+            git commit -m "chore: auto-update Hong Kong public holidays from GovHK"
+            git push
+          else
+            echo "No new holiday updates."
+          fi
