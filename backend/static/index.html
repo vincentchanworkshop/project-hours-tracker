@@ -203,10 +203,16 @@
         </div>
       </div>
 
-      <div class="panel p-4">
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="text-[13px] font-semibold" data-i18n="dash.chartScurve"></h2>
-          <span class="text-[11px] text-zinc-400" data-i18n="dash.chartScurveHint"></span>
+      <div class="panel p-4 overflow-hidden min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 id="scurveTitle" class="text-[13px] font-semibold" data-i18n="dash.chartScurve"></h2>
+            <span id="scurveSubtitle" class="text-[11px] text-zinc-400" data-i18n="dash.chartScurveHint"></span>
+          </div>
+          <div class="inline-flex rounded-md border border-zinc-200 dark:border-zinc-700 overflow-hidden text-[11px] font-medium">
+            <button type="button" id="modeBurnupBtn" class="px-2.5 py-1 transition-colors" data-i18n="dash.modeBurnup"></button>
+            <button type="button" id="modeBurndownBtn" class="px-2.5 py-1 transition-colors" data-i18n="dash.modeBurndown"></button>
+          </div>
         </div>
         <div id="chartScurve" class="w-full h-60"></div>
       </div>
@@ -588,6 +594,6 @@
   </div>
 
   </div><!-- /appShell -->
-  <script src="/static/app.js?v=17"></script>
+  <script src="/static/app.js?v=18"></script>
 </body>
 </html>

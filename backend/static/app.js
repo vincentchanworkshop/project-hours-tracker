@@ -42,6 +42,12 @@ const I18N = {
     'dash.chartRolesHint': 'PM · SA · DR · Support',
     'dash.chartScurve': 'Cumulative Hours',
     'dash.chartScurveHint': 'Actual vs linear plan',
+    'dash.modeBurnup': 'Burn-Up',
+    'dash.modeBurndown': 'Sprint Burn-Down',
+    'dash.burndownTitle': 'Sprint Burn Down Chart',
+    'dash.burndownHint': 'Remaining hours vs ideal burn-down',
+    'dash.remainingActual': 'Remaining Actual (h)',
+    'dash.remainingIdeal': 'Ideal Burn-Down (h)',
     'dash.tableTitle': 'Active Projects',
     'dash.tableHint': 'Warning at 75% · Review at 90% · Over cap at 100%',
 
@@ -257,6 +263,12 @@ const I18N = {
     'dash.chartRolesHint': 'PM · SA · DR · 支援',
     'dash.chartScurve': '累計消耗工時',
     'dash.chartScurveHint': '實際進度與基準線',
+    'dash.modeBurnup': '累計消耗',
+    'dash.modeBurndown': '衝刺燃盡圖',
+    'dash.burndownTitle': '衝刺燃盡圖 (Sprint Burn-Down)',
+    'dash.burndownHint': '剩餘實際工時與理想燃盡線',
+    'dash.remainingActual': '實際剩餘 (h)',
+    'dash.remainingIdeal': '理想燃盡線 (h)',
     'dash.tableTitle': '進行中專案',
     'dash.tableHint': '75% 提醒 · 90% 檢視 · 100% 超額',
 
@@ -441,6 +453,8 @@ const state = {
   groups: [],
   users: [],
   charts: {},
+  scurveMode: 'burnup',
+  dashData: null,
   health: null,
   calMultiMode: false,
   selectedEntryIds: new Set(),
@@ -663,6 +677,7 @@ async function loadDashboard() {
   const month = document.getElementById('dashMonth').value || '2026-10';
   document.getElementById('csvExportLink').href = `/api/v1/exports/projects.csv?month=${month}&token=${encodeURIComponent(state.token)}`;
   const data = await api(`/api/v1/analytics/dashboard?month=${month}`);
+  state.dashData = data;
   const k = data.kpis;
   const dark = document.documentElement.classList.contains('dark');
   const textCol = dark ? '#a1a1aa' : '#52525b';
@@ -755,20 +770,87 @@ async function loadDashboard() {
   state.charts.proj.resize();
   state.charts.role.resize();
 
+  renderScurveChart();
+}
+
+function renderScurveChart() {
+  const data = state.dashData;
+  if (!data) return;
+  const dark = document.documentElement.classList.contains('dark');
+  const textCol = dark ? '#a1a1aa' : '#52525b';
+  const gridCol = dark ? '#27272a' : '#f1f5f9';
+  const isDown = state.scurveMode === 'burndown';
+
+  document.getElementById('scurveTitle').textContent = isDown ? t('dash.burndownTitle') : t('dash.chartScurve');
+  document.getElementById('scurveSubtitle').textContent = isDown ? t('dash.burndownHint') : t('dash.chartScurveHint');
+
+  const activeCls = 'px-2.5 py-1 bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 transition-colors';
+  const idleCls = 'px-2.5 py-1 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors';
+  document.getElementById('modeBurnupBtn').className = isDown ? idleCls : activeCls;
+  document.getElementById('modeBurndownBtn').className = isDown ? activeCls : idleCls;
+
   if (!state.charts.scurve) state.charts.scurve = echarts.init(document.getElementById('chartScurve'));
+  const totalTarget = Number(data.kpis.portfolio_effective_target_hours || 0);
+  const dates = data.scurve.map(s => s.date.slice(5));
+
+  const series = isDown
+    ? [
+        {
+          name: t('dash.remainingActual'),
+          type: 'line',
+          smooth: true,
+          areaStyle: { opacity: 0.1 },
+          data: data.scurve.map(s => Number(Math.max(0, totalTarget - Number(s.cumulative_actual)).toFixed(2))),
+          itemStyle: { color: '#2563eb' },
+        },
+        {
+          name: t('dash.remainingIdeal'),
+          type: 'line',
+          smooth: false,
+          lineStyle: { type: 'dashed' },
+          data: data.scurve.map(s => Number(Math.max(0, totalTarget - Number(s.planned_baseline)).toFixed(2))),
+          itemStyle: { color: '#71717a' },
+        },
+      ]
+    : [
+        {
+          name: t('col.actual'),
+          type: 'line',
+          smooth: true,
+          areaStyle: { opacity: 0.08 },
+          data: data.scurve.map(s => Number(s.cumulative_actual)),
+          itemStyle: { color: '#2563eb' },
+        },
+        {
+          name: t('col.target'),
+          type: 'line',
+          smooth: true,
+          lineStyle: { type: 'dashed' },
+          data: data.scurve.map(s => Number(s.planned_baseline)),
+          itemStyle: { color: '#71717a' },
+        },
+      ];
+
   state.charts.scurve.setOption({
     backgroundColor: 'transparent',
     tooltip: { trigger: 'axis' },
     legend: { textStyle: { color: textCol, fontSize: 11 } },
     grid: { left: 50, right: 20, top: 30, bottom: 30 },
-    xAxis: { type: 'category', data: data.scurve.map(s => s.date.slice(5)), axisLabel: { color: textCol, fontSize: 10 } },
-    yAxis: { type: 'value', axisLabel: { color: textCol }, splitLine: { lineStyle: { color: gridCol } } },
-    series: [
-      { name: t('col.actual'), type: 'line', smooth: true, areaStyle: { opacity: 0.08 }, data: data.scurve.map(s => Number(s.cumulative_actual)), itemStyle: { color: '#2563eb' } },
-      { name: t('col.target'), type: 'line', smooth: true, lineStyle: { type: 'dashed' }, data: data.scurve.map(s => Number(s.planned_baseline)), itemStyle: { color: '#71717a' } },
-    ],
-  });
+    xAxis: { type: 'category', data: dates, axisLabel: { color: textCol, fontSize: 10 } },
+    yAxis: { type: 'value', min: 0, axisLabel: { color: textCol }, splitLine: { lineStyle: { color: gridCol } } },
+    series,
+  }, true);
+  state.charts.scurve.resize();
 }
+
+document.getElementById('modeBurnupBtn').addEventListener('click', () => {
+  state.scurveMode = 'burnup';
+  renderScurveChart();
+});
+document.getElementById('modeBurndownBtn').addEventListener('click', () => {
+  state.scurveMode = 'burndown';
+  renderScurveChart();
+});
 document.getElementById('dashMonth').addEventListener('change', loadDashboard);
 
 // 2. CALENDAR (with direct click-on-cell logging!)
