@@ -404,10 +404,13 @@
   </main>
 
   <!-- Modal: Log Hours -->
-  <div id="logModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <form id="logForm" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 w-full max-w-md space-y-3 shadow-xl">
-      <h3 class="text-sm font-semibold" data-i18n="modal.logTitle"></h3>
-      <div class="grid grid-cols-2 gap-3 text-[13px]">
+  <div id="logModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <form id="logForm" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-md max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 shrink-0 flex items-center justify-between">
+        <h3 class="text-sm font-semibold" data-i18n="modal.logTitle"></h3>
+        <button type="button" onclick="closeModal('logModal')" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-lg leading-none" aria-label="Close">&times;</button>
+      </div>
+      <div class="px-5 py-3.5 overflow-y-auto flex-1 grid grid-cols-2 gap-3 text-[13px]">
         <label class="col-span-2"><span class="text-zinc-500 text-[12px]" data-i18n="col.project"></span>
           <select id="logProject" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent"></select>
         </label>
@@ -442,11 +445,11 @@
           <textarea id="logRemarks" rows="2" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent"></textarea>
         </label>
       </div>
-      <div class="flex items-center justify-between gap-2 pt-2">
+      <div class="px-5 py-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900 shrink-0 flex items-center justify-between gap-2">
         <button type="button" id="logDeleteBtn" class="hidden text-[13px] px-3 py-1.5 rounded-md border border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10" data-i18n="grp.delete"></button>
         <div class="flex justify-end gap-2 ml-auto">
-          <button type="button" onclick="closeModal('logModal')" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700" data-i18n="btn.cancel"></button>
-          <button type="submit" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="btn.save"></button>
+          <button type="button" onclick="closeModal('logModal')" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900" data-i18n="btn.cancel"></button>
+          <button type="submit" class="text-[13px] px-4 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="btn.save"></button>
         </div>
       </div>
     </form>
@@ -479,11 +482,14 @@
   </div>
 
   <!-- Modal: Create / Edit Project -->
-  <div id="projectModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <form id="projectForm" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 w-full max-w-md space-y-3 shadow-xl">
-      <h3 id="projectModalTitle" class="text-sm font-semibold"></h3>
+  <div id="projectModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <form id="projectForm" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 shrink-0 flex items-center justify-between">
+        <h3 id="projectModalTitle" class="text-sm font-semibold"></h3>
+        <button type="button" onclick="closeModal('projectModal')" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-lg leading-none" aria-label="Close">&times;</button>
+      </div>
       <input type="hidden" id="prjId" />
-      <div class="grid grid-cols-2 gap-3 text-[13px]">
+      <div class="px-5 py-3.5 overflow-y-auto flex-1 grid grid-cols-2 gap-2.5 text-[13px]">
         <label><span class="text-zinc-500 text-[12px]" data-i18n="col.code"></span>
           <input id="prjCode" required placeholder="TJ-HK-NEW26" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
         </label>
@@ -547,9 +553,9 @@
           <input id="prjCrRef" placeholder="CR-2026-014" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
         </label>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal('projectModal')" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700" data-i18n="btn.cancel"></button>
-        <button type="submit" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="btn.save"></button>
+      <div class="px-5 py-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900 shrink-0 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('projectModal')" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900" data-i18n="btn.cancel"></button>
+        <button type="submit" class="text-[13px] px-4 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="btn.save"></button>
       </div>
     </form>
   </div>
