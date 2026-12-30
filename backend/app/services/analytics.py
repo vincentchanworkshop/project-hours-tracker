@@ -39,6 +39,8 @@ def build_dashboard_summary(db: Session, month: str | None = None) -> dict:
     wip_value = Decimal("0.00")
 
     for e in entries:
+        if e.work_type == "annual_leave":
+            continue
         hrs = Decimal(e.hours)
         role_code = e.user_group.code if e.user_group else "OTHER"
         by_proj[e.project_id]["actual_total"] += hrs

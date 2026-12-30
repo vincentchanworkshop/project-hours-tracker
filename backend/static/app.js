@@ -183,6 +183,9 @@ const I18N = {
     'type.billable': 'Billable',
     'type.non_billable_project': 'Non-billable (Project)',
     'type.internal_overhead': 'Internal Overhead',
+    'type.annual_leave': 'Annual Leave',
+    'cal.alBadge': 'AL',
+    'cal.alLegend': 'Teal cells = Annual Leave (excluded from project burn)',
 
     'reason.CLIENT_CR': 'Client Change Request',
     'reason.SCOPE_REDUCTION': 'Scope Reduction',
@@ -404,6 +407,9 @@ const I18N = {
     'type.billable': '計費工時',
     'type.non_billable_project': '非計費（專案內部）',
     'type.internal_overhead': '內部行政 / 培訓',
+    'type.annual_leave': '年假 (Annual Leave)',
+    'cal.alBadge': '年假',
+    'cal.alLegend': '青綠色格 = 年假（不計入專案消耗工時）',
 
     'reason.CLIENT_CR': '客戶變更要求 (CR)',
     'reason.SCOPE_REDUCTION': '縮減範圍',
@@ -944,12 +950,13 @@ function renderCalendarFromState() {
       rowsMap.set(key, {
         project_id: e.project_id, user_group_id: e.user_group_id, user_id: e.user_id,
         label: `${e.project_code} · ${e.user_group_code} · ${e.user_name}`,
-        color: e.user_group_color, days: {}, entryIds: {},
+        color: e.user_group_color, days: {}, entryIds: {}, entryTypes: {},
       });
     }
     const d = Number(e.work_date.slice(-2));
     rowsMap.get(key).days[d] = (rowsMap.get(key).days[d] || 0) + Number(e.hours);
     rowsMap.get(key).entryIds[d] = e.id;
+    rowsMap.get(key).entryTypes[d] = e.work_type;
   }
 
   const weekdays = state.lang === 'zh'
@@ -974,17 +981,22 @@ function renderCalendarFromState() {
     for (let d = 1; d <= daysInMonth; d++) {
       const h = r.days[d] || 0;
       const eid = r.entryIds[d] || '';
+      const isAL = r.entryTypes[d] === 'annual_leave';
       const selected = multi && eid && state.selectedEntryIds.has(eid);
       const wknd = isWeekend(d);
       sum += h;
       const iso = `${month}-${String(d).padStart(2, '0')}`;
       const cls = selected
         ? 'bg-rose-600 text-white font-semibold ring-2 ring-inset ring-rose-400'
-        : h === 0 ? `${wknd ? 'bg-zinc-50 dark:bg-zinc-900/40' : ''} text-zinc-300 dark:text-zinc-700` : h > 12 ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 font-semibold' : h > 8 ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 font-medium' : h >= 4 ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-medium' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
+        : isAL
+          ? 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-300 font-semibold'
+          : h === 0 ? `${wknd ? 'bg-zinc-50 dark:bg-zinc-900/40' : ''} text-zinc-300 dark:text-zinc-700` : h > 12 ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 font-semibold' : h > 8 ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 font-medium' : h >= 4 ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-medium' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
       const onClick = multi
         ? (eid ? `toggleSelectEntry('${eid}')` : '')
         : (eid ? `openEditEntryModal('${eid}')` : `openLogModalPrefill('${r.project_id}','${r.user_group_id}','${r.user_id}','${iso}',8)`);
-      html += `<td ${onClick ? `onclick="${onClick}"` : ''} class="heat-cell text-center border border-zinc-100 dark:border-zinc-800/70 ${cls}">${h ? h.toFixed(1) : ''}</td>`;
+      const cellText = h ? (isAL ? `${t('cal.alBadge')}` : h.toFixed(1)) : '';
+      const cellTitle = isAL ? `title="${t('type.annual_leave')}: ${h.toFixed(1)}h"` : '';
+      html += `<td ${cellTitle} ${onClick ? `onclick="${onClick}"` : ''} class="heat-cell text-center border border-zinc-100 dark:border-zinc-800/70 ${cls}">${cellText}</td>`;
     }
     html += `<td class="px-2.5 py-1.5 text-right font-semibold">${sum.toFixed(1)}</td></tr>`;
   }
@@ -1001,7 +1013,9 @@ function renderCalendarFromState() {
         <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-[11px] font-medium text-white" style="background:${e.user_group_color}">${e.user_group_code}</span></td>
         <td class="px-3 py-2 whitespace-nowrap">${e.user_name}</td>
         <td class="px-3 py-2 text-right font-semibold">${e.hours}</td>
-        <td class="px-3 py-2 text-zinc-500 whitespace-nowrap">${t('type.' + e.work_type)}</td>
+        <td class="px-3 py-2 whitespace-nowrap">${e.work_type === 'annual_leave'
+          ? `<span class="px-2 py-0.5 rounded border border-teal-200 bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300 dark:border-teal-500/20 text-[11px] font-medium">${t('type.annual_leave')}</span>`
+          : `<span class="text-zinc-500">${t('type.' + e.work_type)}</span>`}</td>
         <td class="px-3 py-2 text-zinc-500 dark:text-zinc-400">${e.remarks}</td>
         <td class="px-3 py-2 text-right space-x-1 whitespace-nowrap">
           <button onclick="openEditEntryModal('${e.id}')" class="text-[11px] px-2 py-0.5 rounded border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">${t('usr.edit')}</button>
