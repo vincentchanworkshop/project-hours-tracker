@@ -1324,11 +1324,10 @@ async function loadProjects() {
         </div>
         ${isAdmin() ? `<div class="flex flex-wrap gap-1.5 shrink-0 justify-end">
           ${p.is_active ? `
-            <button onclick="openEditProjectModal('${p.id}')" class="text-[12px] px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium">${t('usr.edit')}</button>
-            <button onclick="openTargetModal('${p.id}', '${p.code}', '${p.operational_target_hours}', '${p.contingency_buffer_hours}', '${p.rollover_in_hours}')" class="text-[12px] px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium">${t('proj.editTarget')}</button>
-            <button onclick="archiveProject('${p.id}', '${p.code}')" class="text-[12px] px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10">${t('grp.archive')}</button>
+            <button onclick="openEditProjectModal('${p.id}')" class="text-[12px] px-2.5 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium">${t('usr.edit')}</button>
+            <button onclick="archiveProject('${p.id}', '${p.code}')" class="text-[12px] px-2.5 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10">${t('grp.archive')}</button>
           ` : `<button onclick="restoreProject('${p.id}')" class="text-[12px] px-2.5 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 text-emerald-600 dark:text-emerald-400">${t('grp.restore')}</button>`}
-          <button onclick="deleteProject('${p.id}', '${p.code}', ${p.time_entry_count || 0})" class="text-[12px] px-2 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10">${t('grp.delete')}</button>
+          <button onclick="deleteProject('${p.id}', '${p.code}', ${p.time_entry_count || 0})" class="text-[12px] px-2.5 py-1 rounded-md border border-zinc-300 dark:border-zinc-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10">${t('grp.delete')}</button>
         </div>` : ''}
       </div>
       <div class="grid grid-cols-3 gap-2 text-[13px] tabular pt-2.5 border-t border-zinc-200 dark:border-zinc-800">
@@ -1360,7 +1359,10 @@ document.getElementById('openProjectModalBtn').addEventListener('click', () => {
   document.getElementById('prjStartDate').value = `${month}-01`;
   document.getElementById('prjEndDate').value = `${month}-${pad2(new Date(y, m, 0).getDate())}`;
   document.getElementById('prjTarget').value = '200';
-  document.getElementById('prjTargetWrap').classList.remove('hidden');
+  document.getElementById('prjReserve').value = '0';
+  document.getElementById('prjRollover').value = '0';
+  document.getElementById('prjReason').value = 'INTERNAL_REBASELINE';
+  document.getElementById('prjCrRef').value = '';
   openModal('projectModal');
 });
 
@@ -1380,13 +1382,20 @@ window.openEditProjectModal = (id) => {
   document.getElementById('prjModel').value = p.billing_model;
   document.getElementById('prjStartDate').value = p.start_date || '';
   document.getElementById('prjEndDate').value = p.end_date || '';
-  document.getElementById('prjTargetWrap').classList.add('hidden');
+  document.getElementById('prjTarget').value = Number(p.operational_target_hours || 0);
+  document.getElementById('prjReserve').value = Number(p.contingency_buffer_hours || 0);
+  document.getElementById('prjRollover').value = Number(p.rollover_in_hours || 0);
+  document.getElementById('prjReason').value = 'INTERNAL_REBASELINE';
+  document.getElementById('prjCrRef').value = '';
   openModal('projectModal');
 };
 
 document.getElementById('projectForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('prjId').value;
+  const tgt = Number(document.getElementById('prjTarget').value || 0);
+  const resv = Number(document.getElementById('prjReserve').value || 0);
+  const roll = Number(document.getElementById('prjRollover').value || 0);
   try {
     if (id) {
       await api(`/api/v1/projects/${id}`, {
@@ -1402,9 +1411,19 @@ document.getElementById('projectForm').addEventListener('submit', async (e) => {
           end_date: document.getElementById('prjEndDate').value || null,
         }),
       });
+      await api(`/api/v1/projects/${id}/targets`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          operational_target_hours: tgt,
+          contingency_buffer_hours: resv,
+          rollover_in_hours: roll,
+          change_reason: document.getElementById('prjReason').value,
+          cr_ref: document.getElementById('prjCrRef').value,
+        }),
+      });
       toast(t('proj.updated'));
     } else {
-      const tgt = Number(document.getElementById('prjTarget').value || 200);
       await api('/api/v1/projects', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1418,7 +1437,8 @@ document.getElementById('projectForm').addEventListener('submit', async (e) => {
           billing_model: document.getElementById('prjModel').value,
           contracted_cap_hours: tgt,
           operational_target_hours: tgt,
-          contingency_buffer_hours: 0,
+          contingency_buffer_hours: resv,
+          rollover_in_hours: roll,
           start_date: document.getElementById('prjStartDate').value || `${document.getElementById('dashMonth').value || '2026-10'}-01`,
           end_date: document.getElementById('prjEndDate').value || null,
         }),

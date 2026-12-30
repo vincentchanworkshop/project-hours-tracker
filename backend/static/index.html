@@ -511,8 +511,27 @@
         <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.endDate"></span>
           <input id="prjEndDate" type="date" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
         </label>
-        <label id="prjTargetWrap" class="col-span-2"><span class="text-zinc-500 text-[12px]" data-i18n="proj.target"></span>
-          <input id="prjTarget" type="number" step="0.5" value="200" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.target"></span>
+          <input id="prjTarget" type="number" step="0.5" min="0" value="200" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.buffer"></span>
+            <input id="prjReserve" type="number" step="0.5" min="0" value="0" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+          </label>
+          <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.rollover"></span>
+            <input id="prjRollover" type="number" step="0.5" min="0" value="0" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+          </label>
+        </div>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="modal.reason"></span>
+          <select id="prjReason" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent">
+            <option value="CLIENT_CR" data-i18n="reason.CLIENT_CR"></option>
+            <option value="SCOPE_REDUCTION" data-i18n="reason.SCOPE_REDUCTION"></option>
+            <option value="ROLLOVER_ADJUSTMENT" data-i18n="reason.ROLLOVER_ADJUSTMENT"></option>
+            <option value="INTERNAL_REBASELINE" data-i18n="reason.INTERNAL_REBASELINE"></option>
+          </select>
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="modal.crRef"></span>
+          <input id="prjCrRef" placeholder="CR-2026-014" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
         </label>
       </div>
       <div class="flex justify-end gap-2 pt-2">
@@ -632,6 +651,6 @@
   </div>
 
   </div><!-- /appShell -->
-  <script src="/static/app.js?v=22"></script>
+  <script src="/static/app.js?v=23"></script>
 </body>
 </html>
