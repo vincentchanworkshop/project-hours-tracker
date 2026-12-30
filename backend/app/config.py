@@ -22,7 +22,10 @@ class Settings(BaseSettings):
     FX_SOFT_FLAG_PCT: Decimal = Decimal("2.00")
 
     def normalized_database_url(self) -> str:
+        import os
         url = (self.DATABASE_URL or "").strip()
+        if url == "sqlite:///./projectbill.db" and os.environ.get("VERCEL"):
+            url = "sqlite:////tmp/projectbill.db"
         if url.startswith("postgres://"):
             url = "postgresql+psycopg://" + url[len("postgres://"):]
         elif url.startswith("postgresql://") and "+psycopg" not in url:

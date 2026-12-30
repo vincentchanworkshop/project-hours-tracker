@@ -67,17 +67,22 @@ def _safe_csv_cell(value: object) -> str:
 
 
 _BOOTSTRAPPED = False
+_BOOTSTRAP_ERROR: str | None = None
 
 
 def _ensure_bootstrapped() -> None:
-    global _BOOTSTRAPPED
+    global _BOOTSTRAPPED, _BOOTSTRAP_ERROR
     if _BOOTSTRAPPED:
         return
-    init_db()
-    if settings.AUTO_SEED:
-        with SessionLocal() as db:
-            seed_demo_data(db)
-    _BOOTSTRAPPED = True
+    try:
+        init_db()
+        if settings.AUTO_SEED:
+            with SessionLocal() as db:
+                seed_demo_data(db)
+        _BOOTSTRAPPED = True
+        _BOOTSTRAP_ERROR = None
+    except Exception as exc:
+        _BOOTSTRAP_ERROR = f"{type(exc).__name__}: {exc}"
 
 
 @asynccontextmanager
@@ -91,7 +96,7 @@ app = FastAPI(title=settings.APP_NAME, version="1.0.0", lifespan=lifespan)
 
 @app.middleware("http")
 async def _lazy_bootstrap_middleware(request, call_next):
-    if not _BOOTSTRAPPED:
+    if not _BOOTSTRAPPED and not request.url.path.startswith("/api/v1/health"):
         _ensure_bootstrapped()
     return await call_next(request)
 
@@ -112,8 +117,10 @@ def health():
     return {
         "status": "ok",
         "app": settings.APP_NAME,
-        "db_dialect": "sqlite" if settings.DATABASE_URL.startswith("sqlite") else "postgresql",
+        "db_dialect": "sqlite" if settings.normalized_database_url().startswith("sqlite") else "postgresql",
         "cache_backend": cache_service.backend_mode,
+        "bootstrapped": _BOOTSTRAPPED,
+        "bootstrap_error": _BOOTSTRAP_ERROR,
     }
 
 
